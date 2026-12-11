@@ -84,7 +84,7 @@ Comment travailler avec moi
 
 Les étapes
 1. Mon compte Instagram : vérifier qu'il est professionnel et relié à une page Facebook. Sinon, me dire où cliquer.
-2. Le serveur : si je n'en ai pas, m'aider à choisir un serveur Ubuntu, payant (un VPS à quelques euros par mois) ou gratuit (Oracle Cloud Always Free, Google Cloud e2-micro), et un nom de domaine. Je m'inscris et je paie moi-même. Puis faire pointer une adresse comme webhooks.monsite.fr vers le serveur.
+2. Le serveur : si je n'en ai pas, m'aider à choisir un serveur Ubuntu, gratuit d'abord (Oracle Cloud Always Free, Google Cloud e2-micro), sinon payant (un VPS à quelques euros par mois), et une adresse web (gratuite chez DuckDNS, ou un nom de domaine). Je m'inscris et je paie moi-même. Puis faire pointer une adresse comme webhooks.monsite.fr vers le serveur.
 3. L'app Meta : docs/meta.md, sections 1 à 3 (créer l'app, les autorisations, la configuration de connexion).
 4. L'installation sur le serveur : docs/installation.md, étapes 1 à 6, https compris.
 5. Le jeton (docs/meta.md, section 4), puis les webhooks (section 5), maintenant que le programme tourne.
