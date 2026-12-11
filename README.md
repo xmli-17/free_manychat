@@ -4,7 +4,7 @@
 
 Quelqu'un écrit un mot-clé sous une publication Instagram, par exemple « guide ». Le compte lui répond en message privé avec un lien. C'est le principe des outils comme ManyChat, refait ici en quelques fichiers Python, sans dépendance, sur votre propre serveur.
 
-Le dépôt contient deux morceaux. Le moteur reçoit les commentaires et envoie les messages. La page de suivi, facultative, sert à tenir la liste des vidéos et de leur mot-clé depuis un navigateur.
+Le dépôt contient deux morceaux. Le moteur reçoit les commentaires et envoie les messages. La page de suivi sert à tenir la liste des vidéos et de leur mot-clé depuis un navigateur. On peut s'en passer, mais il faut alors écrire les mots-clés à la main dans un fichier du serveur.
 
 Ce dépôt s'adresse à quelqu'un qui sait administrer un petit serveur Linux. Il faut aussi une app Meta, ce qui prend le plus de temps : comptez une heure la première fois.
 
@@ -40,7 +40,7 @@ moteur/
   etat_cle.py         vérifie le jeton toutes les heures, pour l'alerte de la page de suivi
   simuler.py          envoie un faux commentaire signé, pour tester en mode essai
   reception.service   service systemd d'exemple
-suivi/                facultatif
+suivi/                la page de suivi
   serveur.py          petit serveur de la page de suivi, et ligne de commande
   page/               la page (HTML et JavaScript, sans bibliothèque)
   suivi.service       service systemd d'exemple
@@ -52,6 +52,7 @@ exemples/
 docs/
   meta.md             créer et régler l'app Meta
   installation.md     installer sur un serveur et tester
+  utilisation.md      au quotidien : les vidéos, les mots-clés, les messages
   schema-technique.png / .svg      le schéma ci-dessus, en fichier à part
   schema-grand-public.png / .svg   la même chose expliquée sans jargon
 ```
@@ -64,6 +65,7 @@ Python 3.10 ou plus récent suffit. Il n'y a rien à installer avec pip.
 2. Installez le moteur avec [docs/installation.md](docs/installation.md), en mode essai.
 3. Testez avec `simuler.py`, puis avec un vrai commentaire depuis un autre compte.
 4. Passez en mode envoi quand le résumé dit ce que vous attendez.
+5. Gérez ensuite vos vidéos et vos mots-clés avec [docs/utilisation.md](docs/utilisation.md).
 
 ## Se faire accompagner par une IA
 
@@ -73,7 +75,7 @@ Une IA qui sait lancer des commandes et piloter un navigateur, comme Claude Code
 Accompagne-moi de A à Z pour installer free_manychat, le programme qui envoie un lien en message privé à toute personne qui écrit un mot-clé en commentaire sous une de mes publications Instagram. Le code et les guides sont sur GitHub : github.com/xmli-17/free_manychat.
 
 Comment travailler avec moi
-- Lis d'abord le README, docs/meta.md et docs/installation.md du dépôt. En cas de doute, ce sont eux qui ont raison.
+- Lis d'abord le README, docs/meta.md, docs/installation.md et docs/utilisation.md du dépôt. En cas de doute, ce sont eux qui ont raison.
 - Commence par me demander ce que j'ai déjà (compte Instagram professionnel, page Facebook, serveur, nom de domaine), pour sauter ce qui est fait.
 - Avance une étape à la fois, dans l'ordre plus bas. Au début de chaque étape, dis-moi en deux phrases ce qu'on va faire et pourquoi. À la fin, vérifie que ça marche, puis attends que je te dise de continuer.
 - Fais toi-même ce que tu peux faire : les commandes sur le serveur et les écrans de Meta dans le navigateur. Explique chaque commande en une phrase avant de la lancer.
@@ -84,15 +86,15 @@ Comment travailler avec moi
 
 Les étapes
 1. Mon compte Instagram : vérifier qu'il est professionnel et relié à une page Facebook. Sinon, me dire où cliquer.
-2. Le serveur : si je n'en ai pas, m'aider à choisir un serveur Ubuntu, gratuit d'abord (Oracle Cloud Always Free, Google Cloud e2-micro), sinon payant (un VPS à quelques euros par mois), et une adresse web (gratuite chez DuckDNS, ou un nom de domaine). Je m'inscris et je paie moi-même. Puis faire pointer une adresse comme webhooks.monsite.fr vers le serveur.
+2. Le serveur : si je n'en ai pas, m'aider à choisir un serveur Ubuntu, gratuit d'abord (Oracle Cloud Always Free, Google Cloud e2-micro), sinon payant (un VPS à quelques euros par mois), et deux adresses web, une pour le programme et une pour la page de suivi (gratuites chez DuckDNS, ou sur un nom de domaine). Je m'inscris et je paie moi-même. Puis faire pointer webhooks.monsite.fr et suivi.monsite.fr vers le serveur.
 3. L'app Meta : docs/meta.md, sections 1 à 3 (créer l'app, les autorisations, la configuration de connexion).
 4. L'installation sur le serveur : docs/installation.md, étapes 1 à 6, https compris.
 5. Le jeton (docs/meta.md, section 4), puis les webhooks (section 5), maintenant que le programme tourne.
 6. Le mode essai (docs/installation.md, étape 7) : je commente le mot d'essai depuis un autre compte, et tu me montres la ligne ESSAI du résumé.
 7. Publier l'app (docs/meta.md, section 6).
-8. Le mode envoi et mon premier mot-clé : tu me demandes le mot, le lien et le texte du message, tu me les relis, et tu passes en envoi seulement après mon oui.
-9. La page de suivi et son alerte du jeton (docs/installation.md, étape 9), si je la veux. Demande-moi.
-10. Pour finir, résume-moi ce qui tourne, où sont les fichiers, et ce que je devrai refaire tous les 90 jours.
+8. La page de suivi et son alerte du jeton (docs/installation.md, étape 9). Je choisis et je tape moi-même son mot de passe. Puis tu me montres la page dans mon navigateur.
+9. Le mode envoi et mon premier mot-clé (docs/utilisation.md) : je crée la fiche de ma vidéo dans la page de suivi, tu me demandes le mot, le lien et le texte du message, tu me les relis, puis tu les donnes à la fiche. Tu passes en envoi seulement après mon oui.
+10. Pour finir, résume-moi ce qui tourne, où sont les fichiers, et ce que je devrai refaire tous les 90 jours. Donne-moi aussi la phrase à te redire pour ajouter un mot-clé la prochaine fois.
 ```
 
 ## Données et vie privée

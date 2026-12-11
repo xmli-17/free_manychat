@@ -107,9 +107,11 @@ Dans `/var/lib/mots-cles/mots-cles.json`, mettez `"mode": "envoi"`. Le fichier e
 
 Le résumé dit pour chaque mot ce qui s'est passé : envoyé, déjà reçu, limite atteinte, ou refusé par Meta avec le message d'erreur.
 
-## 9. La page de suivi (facultatif)
+## 9. La page de suivi
 
-La page sert à noter les vidéos et leurs idées. Une fois une vidéo publiée, on lui donne un mot-clé et un lien en ligne de commande, et le moteur les prend en compte au commentaire suivant.
+La page sert à noter les vidéos et leurs idées, et à voir les mots-clés en service. Une fois une vidéo prête, on lui donne un mot-clé et un lien en ligne de commande, et le moteur les prend en compte au commentaire suivant. Son usage au quotidien est dans [utilisation.md](utilisation.md).
+
+On peut s'en passer : les mots-clés s'écrivent alors dans le réglage (`/var/lib/mots-cles/mots-cles.json`, voir [utilisation.md](utilisation.md)). Il faut dans ce cas modifier ce fichier à la main sur le serveur.
 
 La clé partagée entre nginx et le serveur de la page :
 
@@ -154,7 +156,7 @@ sudo -u suivi env DONNEES=/var/lib/suivi python3 -B serveur.py maj 12 statut=pub
 sudo -u suivi env DONNEES=/var/lib/suivi python3 -B serveur.py maj 12 "message=Voici le guide promis : {lien}"
 ```
 
-Un mot-clé est un seul mot, et deux vidéos ne peuvent pas avoir le même. `{lien}` est remplacé par la page. Sans message, le moteur prend `message_defaut` du réglage.
+Un mot-clé est un seul mot, et deux vidéos ne peuvent pas avoir le même. `{lien}` est remplacé par la page. Sans message, le moteur prend `message_defaut` du réglage. Les autres commandes (retirer un mot, voir la liste) sont dans [utilisation.md](utilisation.md).
 
 Les polices de la page sont facultatives. Sans elles, la page prend celles du système. Pour les avoir, téléchargez Archivo, IBM Plex Mono et Silkscreen (toutes sous licence OFL) et déposez-les dans `suivi/page/polices/`, sous les noms que donne `index.html`.
 
