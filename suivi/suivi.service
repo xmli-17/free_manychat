@@ -1,0 +1,29 @@
+# Petit serveur de la page de suivi. À copier dans /etc/systemd/system/.
+# Adaptez l'utilisateur, les chemins et l'adresse d'écoute à votre serveur.
+[Unit]
+Description=Page de suivi des shorts (serveur des fiches)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=suivi
+Group=suivi
+# 0027 : shorts.json reste lisible par le groupe suivi, dont le moteur de mots-clés fait partie.
+UMask=0027
+Environment=DONNEES=/var/lib/suivi
+Environment=ECOUTE=127.0.0.1:8789
+ExecStart=/usr/bin/python3 -B -I /opt/mots-cles/suivi/serveur.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/suivi
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

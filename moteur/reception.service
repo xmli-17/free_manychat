@@ -1,0 +1,34 @@
+# Réception des webhooks Meta et moteur de mots-clés.
+# À copier dans /etc/systemd/system/, puis : systemctl daemon-reload && systemctl enable --now reception
+# Adaptez l'utilisateur, les chemins et l'adresse d'écoute à votre serveur.
+[Unit]
+Description=Réception des webhooks Meta (mots-clés en commentaire)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=motscles
+Group=motscles
+UMask=0077
+WorkingDirectory=/opt/mots-cles/moteur
+Environment=WEBHOOK_ADRESSE=127.0.0.1
+Environment=WEBHOOK_PORT=8787
+Environment=MOTS_CLES_DONNEES=/var/lib/mots-cles
+Environment=MOTS_CLES_SECRETS=/etc/mots-cles
+# Facultatif : la liste des shorts tenue par la page de suivi.
+Environment=SUIVI_SHORTS=/var/lib/suivi/shorts.json
+ExecStart=/usr/bin/python3 -B /opt/mots-cles/moteur/reception.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/mots-cles
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

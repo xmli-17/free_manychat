@@ -1,0 +1,9 @@
+{
+ "mode": "essai",
+ "max_par_heure": 100,
+ "message_defaut": "Voici le lien : {lien}",
+ "mots": [
+  {"mot": "essaimoteur", "short": "essai", "lien": "https://exemple.fr/essai/", "message": "Message d'essai : {lien}"}
+ ],
+ "reponses_publiques": []
+}

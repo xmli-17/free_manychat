@@ -1,0 +1,10 @@
+{
+ "shorts": [
+  {"num": "01", "nom": "premier essai", "sujet": "Ce que raconte la vidéo", "idees": "", "statut": "publie",
+   "cree": "2026-01-05T10:00:00+00:00", "modifie": "2026-01-12T18:00:00+00:00", "publie_le": "2026-01-12",
+   "instagram": "https://www.instagram.com/reel/EXEMPLE/", "mot_cle": "guide",
+   "page": "https://exemple.fr/guide/", "message": "Voici le guide promis : {lien}"},
+  {"num": "02", "nom": "une idée", "sujet": "", "idees": "Des notes en vrac", "statut": "idee",
+   "cree": "2026-01-20T09:00:00+00:00", "modifie": "2026-01-20T09:00:00+00:00"}
+ ]
+}

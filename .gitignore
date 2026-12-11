@@ -1,0 +1,29 @@
+# Secrets : jamais dans le dépôt
+.env
+*.env
+.cle
+*.htpasswd
+htpasswd
+instagram_jeton.json
+app_secret
+webhook_verify_token
+cle_empreintes
+*.pem
+*.key
+
+# Données : noms, commentaires, envois
+donnees/
+webhooks/
+*.jsonl
+mots-cles.json
+mots-cles-envoyes.json
+reponses-envoyees.json
+webhooks-resume.txt
+shorts.json
+vignettes/
+
+# Divers
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store

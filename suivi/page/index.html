@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!--
+  Page de suivi des shorts, derrière un mot de passe (nginx).
+  Aucune donnée ici : app.js lit /api/shorts. Rien n'est chargé ailleurs que sur ce serveur.
+  Les polices sont facultatives : déposez-les dans polices/ (voir docs/installation.md), sinon la page
+  prend celles du système.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f1efe9">
+<title>Suivi des shorts</title>
+<style>
+  @font-face { font-family: "Archivo"; src: url("polices/Archivo-wdth-wght.ttf") format("truetype"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("polices/IBMPlexMono-Regular.ttf") format("truetype"); font-display: swap; }
+  @font-face { font-family: "Silkscreen"; src: url("polices/Silkscreen-Regular.ttf") format("truetype"); font-display: swap; }
+  :root {
+    --fond: #f1efe9; --encre: #141414; --doux: #66645f; --trait: #d5d2ca; --carte: #fbfaf7; --blanc: #ffffff;
+    --magenta: #ff2d8a; --violet: #6b2bd9; --jaune: #ffd21f; --outremer: #2338ff; --gris: #c9c9c9;
+    --f-titre: "Archivo", "Arial Narrow", Arial, sans-serif;
+    --f-texte: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --f-mono: "IBM Plex Mono", Menlo, monospace;
+    --f-pixel: "Silkscreen", "IBM Plex Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 var(--f-texte);
+         padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  a { color: inherit; }
+  p { margin: 0; }
+  img { display: block; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--outremer); outline-offset: 3px; }
+
+  /* Barre du haut : le nom à gauche, le menu à droite. Elle reste en haut quand on fait défiler. */
+  .barre { position: sticky; top: 0; z-index: 6; background: var(--fond); border-bottom: 2px solid var(--encre);
+           padding-top: env(safe-area-inset-top); }
+  .barre-dedans { max-width: 720px; margin: 0 auto; padding: 8px 18px; display: flex; align-items: center; gap: 12px; }
+  .barre .marque { font: 600 15px/1 var(--f-texte); padding: 10px 8px; border: 2px solid var(--encre); background: var(--jaune); }
+  .menu { margin-left: auto; display: flex; gap: 4px; }
+  .menu a { font: 500 14px/1 var(--f-texte); text-decoration: none; padding: 9px 8px; border: 2px solid transparent; white-space: nowrap; }
+  @media (max-width: 400px) { .menu a { font-size: 13px; padding: 8px 6px; } .menu a span { margin-left: 3px; } .barre-dedans { gap: 8px; } }
+  .menu a span { font: 12px var(--f-mono); color: var(--doux); margin-left: 4px; }
+  .menu a[aria-current="page"] { background: var(--encre); color: var(--blanc); border-color: var(--encre); box-shadow: 3px 3px 0 var(--magenta); }
+  .menu a[aria-current="page"] span { color: var(--gris); }
+
+  .haut { padding: 22px 18px 4px; max-width: 720px; margin: 0 auto; }
+  h1 { font: 800 clamp(1.9rem, 8vw, 2.6rem)/1 var(--f-titre); font-stretch: 80%; margin: 0; }
+  h1 em { font-style: normal; background: var(--magenta); color: var(--blanc); padding: 0 .1em; }
+  .compte { margin-top: 10px; font: 13px var(--f-mono); color: var(--doux); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 0 18px; }
+  h2 { font: 700 1.15rem/1.2 var(--f-titre); font-stretch: 90%; margin: 26px 0 10px; }
+  .liste { display: grid; gap: 14px; }
+  .vide { color: var(--doux); }
+
+  /* Une fiche : bord noir, ombre franche, coins carrés. */
+  .fiche { background: var(--carte); border: 2px solid var(--encre); box-shadow: 5px 5px 0 var(--encre); }
+  .entete { display: flex; align-items: stretch; border-bottom: 2px solid var(--encre); }
+  .num { font: 400 16px/1 var(--f-pixel); background: var(--encre); color: var(--blanc);
+         padding: 8px 8px 6px; display: flex; align-items: center; min-width: 48px; justify-content: center; }
+  .nom { flex: 1; font: 600 1rem/1.25 var(--f-texte);
+         padding: 8px 10px; display: flex; align-items: center; overflow-wrap: anywhere; }
+  .statut { font: 500 11px/1 var(--f-mono); padding: 0 10px; display: flex;
+            align-items: center; border-left: 2px solid var(--encre); white-space: nowrap; }
+  .s-idee .statut { background: var(--jaune); }
+  .s-en_cours .statut { background: var(--outremer); color: var(--blanc); }
+  .s-publie .statut { background: var(--magenta); color: var(--blanc); }
+  .s-abandonne .statut { background: var(--gris); }
+  .fiche.s-abandonne { box-shadow: 3px 3px 0 var(--gris); border-color: var(--doux); }
+  .s-abandonne .entete { border-color: var(--doux); }
+  .s-abandonne .num { background: var(--doux); }
+  .s-abandonne .nom, .s-abandonne .corps { color: var(--doux); }
+  #abandonnes { border-color: var(--doux); box-shadow: 3px 3px 0 var(--gris); }
+  .s-abandonne .statut { border-color: var(--doux); color: var(--doux); }
+  .s-abandonne .nom { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+  /* À venir et abandonnés : une liste serrée, une ligne par short. */
+  .liste.lignes { gap: 0; border: 2px solid var(--encre); background: var(--carte); box-shadow: 4px 4px 0 var(--encre); }
+  .liste > * { min-width: 0; }
+  .lignes > .vide { padding: 12px; }
+  .ligne + .ligne { border-top: 1px solid var(--trait); }
+  .ligne > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 46px;
+                     padding: 6px 10px; cursor: pointer; }
+  .ligne > summary::-webkit-details-marker { display: none; }
+  .ligne .num { font-size: 14px; min-width: 38px; padding: 6px 4px 4px; }
+  .ligne .num, .ligne .statut { flex-shrink: 0; }
+  .ligne .nom { min-width: 0; font-size: 1rem; font-weight: 500; padding: 0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ligne .statut { font-size: 10px; padding: 4px 6px; border: 1.5px solid var(--encre); }
+  .ligne[open] > summary { background: var(--fond); }
+  .ligne[open] .nom { white-space: normal; }
+  .ligne .corps { padding: 4px 12px 12px 58px; gap: 6px; }
+  .lien-modif { justify-self: start; background: none; border: 0; padding: 4px 0; font: 500 13px var(--f-mono);
+                text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ligne form { margin-left: -46px; }
+  /* Publiés : même ligne, la date à la place du statut ; dépliée, la couverture et les liens. */
+  .ligne .date { flex-shrink: 0; font: 12px var(--f-mono); color: var(--doux); }
+  .ligne .corps.publie { padding: 6px 12px 14px; }
+  /* Mots-clés : le mot surligné, et dépliée, le short et la page vers lesquels il renvoie. */
+  .ligne .mot-cle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ligne .mot-cle span { font: 500 1rem/1.3 var(--f-texte); background: var(--jaune); padding: 2px 6px; }
+  .ligne .etat { flex-shrink: 0; font: 12px var(--f-mono); }
+  .ligne .etat.oui::before { content: "■ "; color: #1f9d55; }
+  .ligne .etat.non::before { content: "■ "; color: var(--magenta); }
+  .ligne .corps.vers { padding: 4px 12px 14px; }
+  .vers-short { display: flex; align-items: center; gap: 10px; }
+  .vers-short .num { font-size: 13px; min-width: 34px; padding: 5px 4px 3px; }
+
+  .corps { padding: 12px 14px 14px; display: grid; gap: 8px; }
+  .etiquette { font: 12px var(--f-mono); color: var(--doux); }
+  .sujet { font-weight: 500; }
+  .idees { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .idees.coupe { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* Publiés : la vignette à gauche, les liens à droite. */
+  .publie { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 12px 14px 14px; }
+  .vignette { width: 92px; aspect-ratio: 9/16; object-fit: cover; border: 2px solid var(--encre); background: var(--trait); }
+  .vignette.sans { display: grid; place-items: center; font: 11px var(--f-mono); color: var(--doux); text-align: center; padding: 6px; }
+  .infos { display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .liens { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mot { font: 500 1rem/1.3 var(--f-texte); }
+  .mot span { background: var(--jaune); padding: 1px 5px; }
+  .branche { font: 12px/1.3 var(--f-mono); }
+  .branche.oui::before { content: "■ "; color: #1f9d55; }
+  .branche.non::before { content: "■ "; color: var(--magenta); }
+  .page { font: 13px var(--f-mono); overflow-wrap: anywhere; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 14px;
+         font: 600 14px/1 var(--f-texte);
+         text-decoration: none; cursor: pointer; background: var(--encre); color: var(--blanc);
+         border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--jaune); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--jaune); }
+  .btn.clair { background: var(--carte); color: var(--encre); box-shadow: 3px 3px 0 var(--encre); }
+  .btn.clair:active { box-shadow: 1px 1px 0 var(--encre); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
+  /* Formulaire, dans une fiche ou en bas d'écran. */
+  form { display: grid; gap: 12px; }
+  label { display: grid; gap: 4px; }
+  input, textarea, select { width: 100%; background: var(--blanc); border: 2px solid var(--encre); border-radius: 0;
+                            padding: 10px; font-size: 16px; -webkit-appearance: none; appearance: none; }
+  textarea { min-height: 120px; resize: vertical; }
+  select { background: var(--blanc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23141414'/%3E%3C/svg%3E") no-repeat right 12px center; padding-right: 34px; }
+  .alerte-cle { background: var(--jaune); color: var(--encre); border: 2px solid var(--encre); box-shadow: 4px 4px 0 var(--encre); padding: 10px 12px; font-weight: 600; margin: 0 0 18px; }
+  .alerte-cle.grave { background: var(--magenta); color: var(--blanc); }
+  .erreur { background: var(--magenta); color: var(--blanc); padding: 8px 10px; font-weight: 600; }
+
+  details.repli > summary { list-style: none; cursor: pointer; }
+  details.repli > summary::-webkit-details-marker { display: none; }
+  details.repli > summary h2 { color: var(--doux); }
+  details.repli > summary h2::after { content: " +"; }
+  details.repli[open] > summary h2::after { content: " −"; }
+
+  .nouvelle { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 18px calc(8px + env(safe-area-inset-bottom));
+              background: var(--fond); border-top: 2px solid var(--encre); display: flex; justify-content: center; z-index: 5; }
+  .nouvelle .btn { width: 100%; max-width: 684px; min-height: 44px; font-size: 15px; box-shadow: 4px 4px 0 var(--magenta); }
+  .nouvelle .btn:active { box-shadow: 1px 1px 0 var(--magenta); }
+
+  dialog { border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre); padding: 0; width: min(560px, calc(100% - 28px));
+           background: var(--fond); max-height: calc(100dvh - 40px); }
+  dialog::backdrop { background: rgba(20, 20, 20, .45); }
+  .dialogue-haut { display: flex; align-items: stretch; border-bottom: 2px solid var(--encre); }
+  .dialogue-haut .nom { font-size: 1.1rem; font-weight: 600; }
+  .dialogue-corps { padding: 16px; }
+
+  @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+</style>
+</head>
+<body>
+<div class="barre">
+  <div class="barre-dedans">
+    <span class="marque">Suivi</span>
+    <nav class="menu" aria-label="Sections">
+      <a href="#venir" data-vue="venir">À venir<span id="nb-venir"></span></a>
+      <a href="#publies" data-vue="publies">Publiés<span id="nb-publies"></span></a>
+      <a href="#mots" data-vue="mots">Mots-clés<span id="nb-mots"></span></a>
+    </nav>
+  </div>
+</div>
+
+<header class="haut">
+  <h1>Mes <em>shorts</em></h1>
+  <p class="compte" id="compte">Chargement…</p>
+</header>
+
+<main>
+  <p class="alerte-cle" id="alerte-cle" role="alert" hidden></p>
+  <p class="erreur" id="erreur-generale" hidden></p>
+
+  <section id="vue-venir" aria-label="À venir">
+    <h2>À venir</h2>
+    <div class="liste lignes" id="a-venir"></div>
+
+    <details class="repli" id="repli-abandonnes">
+      <summary><h2 id="titre-abandonnes">Abandonnés</h2></summary>
+      <div class="liste lignes" id="abandonnes"></div>
+    </details>
+  </section>
+
+  <section id="vue-publies" aria-label="Publiés" hidden>
+    <h2>Publiés</h2>
+    <div class="liste lignes" id="publies"></div>
+  </section>
+
+  <section id="vue-mots" aria-label="Mots-clés" hidden>
+    <h2>Mots-clés</h2>
+    <div class="liste lignes" id="mots"></div>
+  </section>
+</main>
+
+<div class="nouvelle"><button class="btn" id="ouvrir-idee" type="button">Nouvelle idée</button></div>
+
+<dialog id="dialogue-idee" aria-labelledby="titre-idee">
+  <div class="dialogue-haut">
+    <div class="num" id="num-idee">25</div>
+    <div class="nom" id="titre-idee">Nouvelle idée</div>
+  </div>
+  <div class="dialogue-corps">
+    <form id="form-idee">
+      <label><span class="etiquette">Nom court</span>
+        <input name="nom" maxlength="40" required autocomplete="off" placeholder="ex. : premier essai"></label>
+      <label><span class="etiquette">Sujet</span>
+        <input name="sujet" maxlength="400" autocomplete="off"></label>
+      <label><span class="etiquette">Idées</span>
+        <textarea name="idees" maxlength="8000"></textarea></label>
+      <p class="erreur" hidden></p>
+      <div class="actions">
+        <button class="btn" type="submit">Enregistrer l'idée</button>
+        <button class="btn clair" type="button" data-fermer>Annuler</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script src="app.js?v=4"></script>
+</body>
+</html>
