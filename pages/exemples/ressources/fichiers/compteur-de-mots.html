@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compteur de mots (fichier d'essai)</title>
+<style>
+  body { font: 17px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 18px; background: #f1efe9; color: #141414; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  textarea { width: 100%; min-height: 160px; font: inherit; padding: 10px; border: 2px solid #141414; box-shadow: 4px 4px 0 #141414; box-sizing: border-box; }
+  p { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Compteur de mots (fichier d'essai)</h1>
+<textarea id="t" placeholder="Colle ton texte ici"></textarea>
+<p id="r">0 mot</p>
+<script>
+  const t = document.getElementById('t'), r = document.getElementById('r');
+  t.addEventListener('input', () => {
+    const n = (t.value.trim().match(/\S+/g) || []).length;
+    r.textContent = n + (n > 1 ? ' mots' : ' mot');
+  });
+</script>
+</body>
+</html>

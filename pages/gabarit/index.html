@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="fr">
+<!--
+  GABARIT D'UNE PAGE. Ne pas mettre en ligne tel quel.
+
+  La page d'une vidéo se fabrique avec :  python3 pages/fabriquer.py <dossier de la vidéo>
+  (mode d'emploi dans docs/pages.md).
+
+  Le script remplace ces endroits, à partir de page.json et de pages/site.json :
+    - <title>, <h1 id="titre"> et, si la fiche en donne un, <p class="chapo">
+    - le nom du site, en haut et en bas, et les liens vers vos réseaux
+    - les liens marqués data-lien (principal, instagram, youtube, confidentialite) ; un lien
+      qui manque fait disparaître son bouton ; sans lien vers la vidéo, les deux blocs vidéo disparaissent
+    - <code id="adresse"> et la ligne const URL_PAGE
+    - la liste entre « DEBUT RESSOURCES » et « FIN RESSOURCES »
+  Si la fiche donne un article à la place des ressources, le script met le texte entre
+  « DEBUT LISTE » et « FIN LISTE » à la place du tableau, retire le bouton Tout télécharger
+  et change les libellés marqués data-libelle.
+  Il s'arrête si l'un de ces repères manque ou apparaît deux fois.
+  Tout le reste (style, tableau, fenêtres) est commun à toutes les pages :
+  le modifier ici, puis refabriquer les pages déjà en ligne.
+
+  La page ne demande aucune adresse mail, ne pose aucun cookie et n'appelle aucun autre site.
+
+  Le contenu laissé ici est celui de la page d'exemple (pages/exemples/ressources).
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>5 prompts pour parler à une IA · Mon site</title>
+<link rel="icon" href="favicon.png">
+<style>
+  @font-face { font-family: "Archivo"; src: url("polices/Archivo-wdth-wght.ttf") format("truetype"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("polices/IBMPlexMono-Regular.ttf") format("truetype"); font-display: swap; }
+  :root {
+    /* Les couleurs de la page. Les changer ici suffit : les dessins et la frise de pixels les reprennent. */
+    --fond: #f1efe9; --encre: #141414; --doux: #66645f; --trait: #d5d2ca; --blanc: #ffffff;
+    --magenta: #ff2d8a; --violet: #6b2bd9; --jaune: #ffd21f; --outremer: #2338ff;
+    --f-titre: "Archivo", "Arial Narrow", Arial, sans-serif;
+    --f-texte: "Atkinson Hyperlegible", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --f-mono: "IBM Plex Mono", Menlo, monospace;
+    --large: 1040px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 17px/1.5 var(--f-texte); }
+  a { color: inherit; }
+  p { margin: 0; }
+  img, svg { display: block; }
+  :focus-visible { outline: 3px solid var(--outremer); outline-offset: 3px; }
+  .cadre { max-width: var(--large); margin: 0 auto; padding: 0 20px; }
+  .mono { font-family: var(--f-mono); }
+
+
+  /* Barre du haut */
+  .barre { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; padding-bottom: 18px; }
+  .marque { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .marque img { width: 44px; height: 44px; border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--encre); }
+  .marque span { font: 900 1.25rem/1 var(--f-titre); font-stretch: 62%; text-transform: uppercase; letter-spacing: .01em; }
+  .reseaux { display: flex; gap: 10px; }
+  .reseau { width: 44px; height: 44px; display: grid; place-items: center; background: var(--blanc); border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--encre); transition: transform .12s, box-shadow .12s; }
+  .reseau:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--encre); }
+  .reseau svg { width: 22px; height: 22px; }
+
+  /* Haut de page : le dégradé de pixels du logo */
+  .haut { position: relative; }
+  .pixels { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
+  .haut .cadre { position: relative; z-index: 1; padding-top: 56px; padding-bottom: 64px; }
+  .haut .cadre { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+  /* La vidéo d'où vient la page : miniature et liens pour la revoir */
+  .video { flex: none; width: 212px; margin: 0; transform: rotate(2.5deg); }
+  .video-miniature { position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; background: var(--encre);
+                     border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre); }
+  .video-miniature img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Coin bas droit : la zone que les couvertures laissent vide (cachée par les boutons des applis) */
+  .lecture { position: absolute; right: 10px; bottom: 10px; width: 46px; height: 46px; display: grid; place-items: center;
+             background: var(--encre); border: 2px solid var(--blanc); box-shadow: 4px 4px 0 var(--jaune); transition: transform .12s, box-shadow .12s; }
+  .lecture svg { width: 18px; height: 18px; margin-left: 2px; }
+  .video-miniature:hover .lecture { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--jaune); }
+  .video figcaption { margin-top: 16px; background: var(--fond); border: 2px solid var(--encre); box-shadow: 4px 4px 0 var(--encre); padding: 10px 12px 12px; }
+  .video-titre { display: block; font: 400 .75rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 9px; }
+  .video-liens { display: flex; flex-wrap: wrap; gap: 8px; }
+  .video-lien { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 8px;
+                font: 800 .82rem/1 var(--f-titre); font-stretch: 80%; text-transform: uppercase; letter-spacing: .03em; text-decoration: none;
+                color: var(--encre); background: var(--blanc); border: 2px solid var(--encre); }
+  .video-lien svg { width: 17px; height: 17px; flex: none; }
+  .video-lien:hover { background: var(--jaune); }
+  .video-bas { display: none; }
+  .carte-titre { min-width: 0; background: var(--fond); border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre); padding: 26px 26px 28px; max-width: 720px; }
+  .surtitre { display: inline-block; font: 400 .8rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; background: var(--encre); color: var(--blanc); padding: 6px 8px; }
+  h1 { font: 900 clamp(2.8rem, 9vw, 5.6rem)/.88 var(--f-titre); font-stretch: 62%; text-transform: uppercase; margin: 16px 0 18px; letter-spacing: -.005em; }
+  h1 mark { background: var(--jaune); color: var(--encre); padding: 0 .08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .chapo { font-size: 1.1rem; max-width: 34em; }
+  .actions-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-top: 22px; }
+  .lien-discret { font-weight: 700; text-underline-offset: 4px; }
+
+  /* Boutons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 16px;
+         font: 800 .95rem/1 var(--f-titre); font-stretch: 80%; text-transform: uppercase; letter-spacing: .03em; text-decoration: none; white-space: nowrap;
+         color: var(--blanc); background: var(--encre); border: 2px solid var(--encre); box-shadow: 4px 4px 0 var(--jaune); cursor: pointer;
+         transition: transform .12s, box-shadow .12s, background .12s; }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--jaune); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--jaune); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn .info { font: 400 .78rem/1 var(--f-mono); text-transform: none; letter-spacing: 0; opacity: .8; }
+  .btn.grand { min-height: 54px; padding: 12px 20px; font-size: 1.05rem; }
+  .btn.clair { color: var(--encre); background: var(--blanc); box-shadow: 4px 4px 0 var(--encre); }
+  .btn.clair:hover { box-shadow: 5px 5px 0 var(--encre); }
+  .btn.clair:active { box-shadow: 1px 1px 0 var(--encre); }
+  .btn.ok { background: var(--outremer); border-color: var(--outremer); color: var(--blanc); }
+
+  /* Le tableau des fichiers */
+  .fichiers { padding-top: 64px; padding-bottom: 24px; }
+  .titre-section { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h2 { font: 900 clamp(1.9rem, 5vw, 2.6rem)/.95 var(--f-titre); font-stretch: 62%; text-transform: uppercase; margin: 0; }
+  .compte-fichiers { font: 400 .85rem var(--f-mono); color: var(--doux); }
+
+  .tableau { border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre); background: var(--blanc); }
+  .rangee { display: grid; grid-template-columns: 72px minmax(0, 1fr) 78px 112px 356px; align-items: center; gap: 0 20px; padding: 18px 20px; border-top: 2px solid var(--encre); }
+  .rangee.entete { border-top: 0; padding-top: 10px; padding-bottom: 10px; background: var(--encre); color: var(--blanc); font: 400 .72rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; }
+  .rangee:not(.entete) { transition: background .15s; }
+  .rangee:not(.entete):hover { background: #fbfaf7; }
+  .rangee h3 { font: 800 1.2rem/1.15 var(--f-titre); font-stretch: 85%; margin: 0 0 4px; }
+  .rangee .desc { color: var(--doux); font-size: .95rem; line-height: 1.4; }
+  .col-format, .col-poids { font: 400 .85rem var(--f-mono); }
+  .col-poids { color: var(--doux); }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .actions .btn { min-height: 42px; padding: 8px 12px; font-size: .85rem; box-shadow: 3px 3px 0 var(--jaune); }
+  .actions .btn.clair { box-shadow: 3px 3px 0 var(--encre); }
+  .actions .btn svg { width: 16px; height: 16px; }
+
+  /* Pastille de format, comme une touche */
+  .pastille { width: 64px; height: 64px; border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--encre); display: grid; place-items: center; position: relative; }
+  .pastille svg { width: 46px; height: 46px; }
+  .pastille.pdf { background: var(--magenta); }
+  .pastille.html { background: var(--outremer); }
+  .pastille.texte { background: var(--jaune); }
+  .pastille.image { background: var(--violet); }
+  .pastille.github { background: var(--encre); }
+  .pastille.github svg { width: 36px; height: 36px; }
+  .etiquette { display: inline-block; font: 400 .75rem/1 var(--f-mono); padding: 5px 7px; border: 1.5px solid var(--encre); }
+  .etiquette.pdf { background: var(--magenta); color: var(--blanc); }
+  .etiquette.html { background: var(--outremer); color: var(--blanc); }
+  .etiquette.texte { background: var(--jaune); }
+  .etiquette.image { background: var(--violet); color: var(--blanc); }
+  .etiquette.github { background: var(--encre); color: var(--blanc); }
+
+  .secours { grid-column: 2 / -1; display: grid; gap: 6px; margin-top: 14px; }
+  .secours p { font-size: .9rem; font-weight: 700; }
+  .secours textarea { width: 100%; min-height: 150px; font: 400 .85rem/1.45 var(--f-mono); padding: 10px; border: 2px solid var(--encre); background: var(--fond); color: var(--encre); border-radius: 0; }
+
+  /* Une page d'article : le texte à la place du tableau */
+  .haut.haut-article h1 { font-size: clamp(2.3rem, 7.4vw, 4.3rem); line-height: .92; }
+  .article { max-width: 800px; background: var(--blanc); border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre);
+             padding: 44px 48px 48px; font-size: 1.12rem; line-height: 1.62; }
+  .article > :first-child { margin-top: 0; }
+  .article > :last-child { margin-bottom: 0; }
+  .article p { margin: 0 0 1.05em; }
+  .article h2 { font-size: clamp(1.75rem, 4.6vw, 2.3rem); line-height: 1; margin: 2.1em 0 .7em; padding-top: .9em; border-top: 2px solid var(--encre); }
+  .article h2:first-child { padding-top: 0; border-top: 0; }
+  .article h3 { font: 800 1.3rem/1.2 var(--f-titre); font-stretch: 85%; margin: 1.7em 0 .55em; }
+  .article ul, .article ol { margin: 0 0 1.2em; padding: 0; list-style: none; display: grid; gap: .7em; }
+  .article li { position: relative; padding-left: 1.75em; }
+  .article ul > li::before { content: ""; position: absolute; left: .15em; top: .52em; width: .62em; height: .62em; background: var(--magenta); border: 2px solid var(--encre); }
+  .article ol { counter-reset: etape; }
+  .article ol > li { counter-increment: etape; padding-left: 2.3em; }
+  .article ol > li::before { content: counter(etape); position: absolute; left: 0; top: .12em; width: 1.6em; height: 1.6em; display: grid; place-items: center;
+                             background: var(--encre); color: var(--blanc); font: 400 .85rem/1 var(--f-mono); }
+  .article strong { font-weight: 700; }
+  .article-table { margin: 1.5em 0; border: 2px solid var(--encre); }
+  .article table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; }
+  .article th { text-align: left; background: var(--encre); color: var(--blanc); font: 400 .74rem/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; padding: 11px 14px; }
+  .article td { padding: 13px 14px; border-top: 2px solid var(--encre); vertical-align: top; }
+  .article td:first-child { width: 36%; font-weight: 700; background: var(--fond); border-right: 2px solid var(--encre); }
+
+  .adresse { display: flex; align-items: stretch; border: 2px solid var(--encre); background: var(--blanc); }
+  .adresse code { flex: 1; min-width: 0; font: 400 .95rem var(--f-mono); padding: 11px 12px; overflow-wrap: anywhere; }
+  .adresse button { border: 0; border-left: 2px solid var(--encre); background: var(--encre); color: var(--blanc); font: 800 .8rem/1 var(--f-titre); font-stretch: 80%; text-transform: uppercase; padding: 0 14px; cursor: pointer; }
+  .adresse button.ok { background: var(--outremer); }
+
+  /* Pied de page */
+  footer { background: var(--violet); color: var(--blanc); position: relative; }
+  .pixels-bas { display: block; width: 100%; height: 72px; image-rendering: pixelated; background: var(--violet); }
+  .bas { border-top: 2px solid rgba(255,255,255,.35); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 28px; }
+  .pixels-bas + .bas { border-top: 0; padding-top: 30px; }
+  .bas .marque img { box-shadow: 3px 3px 0 var(--encre); }
+  .bas nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; font-size: .9rem; }
+  .bas nav a { text-underline-offset: 4px; }
+  .bas .reseau { color: var(--encre); }
+
+  /* Téléphone */
+  /* La fenêtre qui montre un texte sans quitter la page */
+  html:has(dialog[open]) { overflow: hidden; }
+  .fenetre { width: min(680px, calc(100% - 32px)); max-height: min(86vh, 760px); padding: 0; margin: auto; color: var(--encre);
+             background: var(--fond); border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--encre); }
+  .fenetre[open] { display: flex; flex-direction: column; }
+  .fenetre::backdrop { background: rgba(107, 43, 217, .6); }
+  .fenetre-haut { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; background: var(--encre); color: var(--blanc); }
+  .fenetre-haut h2 { flex: 1; min-width: 0; font-size: 1.5rem; color: var(--blanc); }
+  .fermer { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--blanc); color: var(--encre); border: 2px solid var(--blanc); cursor: pointer; }
+  .fermer svg { width: 18px; height: 18px; }
+  .fenetre-texte { flex: 1; min-height: 0; overflow: auto; margin: 18px 18px 0; padding: 16px; background: var(--blanc); border: 2px solid var(--encre);
+                   font: 400 .9rem/1.6 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fenetre-image { flex: 1; min-height: 0; width: calc(100% - 36px); margin: 18px 18px 0; object-fit: contain; background: var(--blanc); border: 2px solid var(--encre); }
+  .fenetre-aide { margin: 12px 18px 0; font-size: .9rem; font-weight: 700; }
+  .fenetre-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px; }
+
+  /* Sur ton ordinateur : barre fixe sur téléphone et sa fenêtre */
+  .barre-ordi { display: none; }
+  .ordi-corps { flex: 1; min-height: 0; overflow: auto; padding: 18px; display: grid; gap: 16px; align-content: start; }
+  .schema { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 18px 12px; background: var(--jaune); border: 2px solid var(--encre); }
+  .schema-tel { width: 30px; height: 50px; }
+  .schema-fleche { width: 30px; height: 19px; }
+  .schema-ordi { width: 78px; height: 50px; }
+  .ordi-intro { font-size: 1.1rem; font-weight: 700; line-height: 1.35; }
+  #partager { width: 100%; }
+  .ordi-bloc { display: grid; gap: 8px; padding-top: 16px; border-top: 2px solid var(--encre); }
+  .ordi-label { font-weight: 700; }
+  .ordi-bloc form { display: grid; gap: 8px; }
+  .aide-instagram { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--blanc); border: 2px solid var(--encre); box-shadow: 3px 3px 0 var(--magenta); font-weight: 700; font-size: .95rem; line-height: 1.35; }
+  .aide-instagram[hidden] { display: none; }
+  .aide-instagram .points { flex: none; display: grid; place-items: center; width: 34px; height: 34px; background: var(--encre); color: var(--blanc); font: 900 1.1rem/1 var(--f-mono); letter-spacing: -.05em; }
+
+  /* Largeurs moyennes : les boutons passent sous le nom pour lui laisser la place */
+  @media (min-width: 761px) and (max-width: 1080px) {
+    .rangee { grid-template-columns: 64px minmax(0, 1fr) 78px 90px; }
+    .rangee.entete span:last-child { display: none; }
+    .actions { grid-column: 2 / -1; justify-content: flex-start; margin-top: 14px; }
+    .secours { grid-column: 2 / -1; }
+    .haut .cadre { gap: 28px; }
+    .video { width: 180px; }
+  }
+
+  @media (max-width: 760px) {
+    .haut .cadre { padding-top: 36px; padding-bottom: 40px; }
+    .video.video-haut { display: none; }
+    .video-bas { margin-top: 30px; }
+    .video { display: flex; align-items: center; gap: 14px; width: auto; margin-top: 22px; transform: none;
+             background: var(--fond); border: 2px solid var(--encre); box-shadow: 6px 6px 0 var(--encre); padding: 10px; }
+    .video-miniature { flex: none; width: 62px; box-shadow: none; }
+    .lecture { right: 50%; bottom: 50%; width: 30px; height: 30px; margin: 0 -15px -15px 0; box-shadow: 2px 2px 0 var(--jaune); border-width: 1.5px; }
+    .lecture svg { width: 12px; height: 12px; margin-left: 2px; }
+    .video figcaption { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+    .haut .cadre { display: block; }
+    .fenetre { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; box-shadow: none; border-width: 2px 0 0; }
+    .fenetre-texte { margin: 14px 14px 0; }
+    .fenetre-actions { padding: 14px; }
+    .fenetre-actions .btn { flex: 1; }
+    .ordi-corps { padding: 14px; }
+    body { padding-bottom: 88px; }
+    .barre-ordi { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+                  display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px 8px 8px; cursor: pointer;
+                  color: var(--blanc); background: var(--encre); border: 2px solid var(--encre); box-shadow: 4px 4px 0 var(--jaune);
+                  font: 800 1rem/1.1 var(--f-titre); font-stretch: 80%; text-transform: uppercase; letter-spacing: .03em; text-align: left; }
+    .barre-ordi .icone-ordi { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--jaune); color: var(--encre); }
+    .barre-ordi .icone-ordi svg { width: 24px; height: 24px; }
+    .barre-ordi-texte { flex: 1; min-width: 0; }
+    .barre-ordi .fleche { flex: none; width: 20px; height: 20px; }
+    .adresse code { font-size: .8rem; padding: 11px 10px; }
+    .carte-titre { padding: 20px 18px 22px; box-shadow: 6px 6px 0 var(--encre); }
+    .actions-haut .btn { width: 100%; }
+    .tableau { box-shadow: 6px 6px 0 var(--encre); }
+    .haut-article + .fichiers { padding-top: 40px; }
+    .article { padding: 24px 18px 28px; box-shadow: 6px 6px 0 var(--encre); font-size: 1.06rem; }
+    .article li { padding-left: 1.5em; }
+    .article ol > li { padding-left: 2.2em; }
+    .article thead { display: none; }
+    .article tr, .article td { display: block; }
+    .article td { border-top: 0; padding: 4px 14px 14px; }
+    .article td:first-child { width: auto; border-right: 0; border-top: 2px solid var(--encre); padding: 12px 14px 8px; }
+    .article tr:first-child td:first-child { border-top: 0; }
+    .rangee.entete { display: none; }
+    .rangee { grid-template-columns: 56px minmax(0, 1fr); gap: 0 14px; padding: 16px; align-items: start; }
+    .rangee:nth-child(2) { border-top: 0; }
+    .pastille { width: 52px; height: 52px; }
+    .pastille svg { width: 38px; height: 38px; }
+    .col-format, .col-poids { display: none; }
+    .meta-mobile { display: flex !important; }
+    .actions { grid-column: 1 / -1; justify-content: flex-start; margin-top: 14px; }
+    .actions .btn { flex: 1 1 auto; }
+    .secours { grid-column: 1 / -1; }
+    .marque span { font-size: 1.1rem; }
+  }
+  .meta-mobile { display: none; gap: 8px; align-items: center; margin-top: 8px; font: 400 .8rem var(--f-mono); color: var(--doux); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+
+<header class="cadre barre">
+  <a class="marque" href="#" aria-label="Mon site">
+    <img src="logo.png" alt="" width="44" height="44">
+    <span>Mon site</span>
+  </a>
+  <nav class="reseaux" aria-label="Réseaux">
+    <a class="reseau" href="https://www.instagram.com/moncompte/" target="_blank" rel="noopener" aria-label="Instagram">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+    </a>
+    <a class="reseau" href="https://www.youtube.com/@moncompte" target="_blank" rel="noopener" aria-label="YouTube">
+      <svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.6v6.8l5.8-3.4z" fill="var(--blanc)"/></svg>
+    </a>
+  </nav>
+</header>
+
+<section class="haut" data-haut aria-labelledby="titre">
+  <canvas class="pixels" id="pixels-haut" aria-hidden="true"></canvas>
+  <div class="cadre">
+    <div class="carte-titre">
+      <span class="surtitre" data-libelle="surtitre">Ressources du Reel</span>
+      <h1 id="titre">5 prompts pour <mark>parler à une IA</mark></h1>
+      <p class="chapo">Tout ce que je montre dans le Reel est ici. C'est gratuit, et tu peux tout garder.</p>
+      <div class="actions-haut">
+        <a class="btn grand" href="tout.zip" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 20h16"/></svg>
+          Tout télécharger <span class="info" id="poids-zip">.zip</span>
+        </a>
+      </div>
+    </div>
+    <!-- Liens de la vidéo : remplis par fabriquer.py. Sans lien YouTube, le bouton YouTube disparaît. -->
+    <figure class="video video-haut">
+      <a class="video-miniature" data-lien="principal" href="https://www.instagram.com/reel/CODE/" target="_blank" rel="noopener" aria-label="Revoir la vidéo sur Instagram">
+        <img src="miniature.jpg" alt="" width="360" height="640" loading="eager">
+        <span class="lecture" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="var(--blanc)"/></svg></span>
+      </a>
+      <figcaption>
+        <span class="video-titre">Revoir la vidéo</span>
+        <span class="video-liens">
+          <a class="video-lien" data-lien="instagram" href="https://www.instagram.com/reel/CODE/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg> Instagram</a>
+          <a class="video-lien" data-lien="youtube" href="https://www.youtube.com/shorts/CODE" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.6v6.8l5.8-3.4z" fill="var(--blanc)"/></svg> YouTube</a>
+        </span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="cadre fichiers" data-corps aria-labelledby="t-fichiers">
+  <!-- DEBUT LISTE -->
+  <div class="titre-section">
+    <h2 id="t-fichiers">Les fichiers</h2>
+    <p class="compte-fichiers" id="compte-fichiers"></p>
+  </div>
+  <div class="tableau" role="list" id="tableau">
+    <div class="rangee entete" aria-hidden="true">
+      <span></span><span>Ressource</span><span>Format</span><span>Poids</span><span style="text-align:right">Actions</span>
+    </div>
+  </div>
+  <!-- FIN LISTE -->
+  <!-- Sur téléphone, la vidéo passe sous les fichiers pour ne pas les repousser hors de l'écran. -->
+  <figure class="video video-bas">
+    <a class="video-miniature" data-lien="principal" href="https://www.instagram.com/reel/CODE/" target="_blank" rel="noopener" aria-label="Revoir la vidéo sur Instagram">
+      <img src="miniature.jpg" alt="" width="360" height="640" loading="eager">
+      <span class="lecture" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="var(--blanc)"/></svg></span>
+    </a>
+    <figcaption>
+      <span class="video-titre">Revoir la vidéo</span>
+      <span class="video-liens">
+        <a class="video-lien" data-lien="instagram" href="https://www.instagram.com/reel/CODE/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg> Instagram</a>
+        <a class="video-lien" data-lien="youtube" href="https://www.youtube.com/shorts/CODE" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.6v6.8l5.8-3.4z" fill="var(--blanc)"/></svg> YouTube</a>
+      </span>
+    </figcaption>
+  </figure>
+</section>
+
+
+<footer>
+  <canvas class="pixels-bas" id="pixels-bas" aria-hidden="true"></canvas>
+  <div class="cadre bas">
+    <a class="marque" href="#" aria-label="Mon site">
+      <img src="logo.png" alt="" width="44" height="44">
+      <span>Mon site</span>
+    </a>
+    <nav aria-label="Liens">
+      <a data-lien="confidentialite" href="https://exemple.fr/confidentialite/">Confidentialité</a>
+      <span class="reseaux">
+        <a class="reseau" href="https://www.instagram.com/moncompte/" target="_blank" rel="noopener" aria-label="Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="reseau" href="https://www.youtube.com/@moncompte" target="_blank" rel="noopener" aria-label="YouTube">
+          <svg viewBox="0 0 24 24"><rect x="1.5" y="4.5" width="21" height="15" rx="4.5" fill="currentColor"/><path d="M10 8.6v6.8l5.8-3.4z" fill="var(--blanc)"/></svg>
+        </a>
+      </span>
+    </nav>
+  </div>
+</footer>
+
+<!-- Sur téléphone : barre toujours visible qui ouvre la fenêtre « Sur ton ordinateur ». Rien sur ordinateur. -->
+<button class="barre-ordi" id="ouvrir-ordi" type="button" aria-haspopup="dialog">
+  <span class="icone-ordi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="4.5" width="16" height="11"/><path d="M1.5 19.5h21"/></svg></span>
+  <span class="barre-ordi-texte" data-libelle="barre">Retrouver ces ressources sur ton ordinateur</span>
+  <svg class="fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+</button>
+
+<dialog class="fenetre" id="fenetre-ordi" aria-labelledby="t-ordi">
+  <div class="fenetre-haut">
+    <h2 id="t-ordi">Sur ton ordinateur</h2>
+    <button class="fermer" type="button" id="ordi-fermer" aria-label="Fermer"></button>
+  </div>
+  <div class="ordi-corps">
+    <p class="aide-instagram" id="aide-instagram" hidden>
+      <span class="points" aria-hidden="true">···</span>
+      <span>Dans Instagram, un téléchargement peut bloquer. Touche les trois points en haut à droite, puis Ouvrir dans le navigateur.</span>
+    </p>
+    <div class="schema" aria-hidden="true">
+      <svg class="schema-tel" viewBox="0 0 34 56"><rect x="1.5" y="1.5" width="31" height="53" fill="#fff" stroke="#141414" stroke-width="3"/><rect x="6" y="7" width="22" height="37" fill="var(--magenta)"/><rect x="13" y="48" width="8" height="3" fill="#141414"/></svg>
+      <svg class="schema-fleche" viewBox="0 0 32 20"><path d="M2 10h24M19 3l7 7-7 7" fill="none" stroke="#141414" stroke-width="3.2" stroke-linecap="square"/></svg>
+      <svg class="schema-ordi" viewBox="0 0 90 58"><rect x="12" y="1.5" width="66" height="44" fill="#fff" stroke="#141414" stroke-width="3"/><rect x="17.5" y="7" width="55" height="33" fill="var(--outremer)"/><path d="M2 47h86v7H2z" fill="#141414"/></svg>
+    </div>
+    <p class="ordi-intro">Envoie-toi le lien de cette page, puis ouvre-le sur ton ordinateur.</p>
+    <button class="btn grand" id="partager" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 15V3M7 7.5 12 3l5 4.5M5 12v8h14v-8"/></svg>
+      M'envoyer le lien</button>
+    <div class="ordi-bloc">
+      <p class="ordi-label">Ou tape cette adresse sur ton ordinateur</p>
+      <div class="adresse">
+        <code id="adresse">exemple.fr<wbr>/exemple</code>
+        <button type="button" id="copier-adresse">Copier</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="fenetre" id="fenetre" aria-labelledby="fenetre-titre">
+  <div class="fenetre-haut">
+    <h2 id="fenetre-titre"></h2>
+    <button class="fermer" type="button" id="fenetre-fermer" aria-label="Fermer"></button>
+  </div>
+  <pre class="fenetre-texte" id="fenetre-texte" tabindex="0"></pre>
+  <img class="fenetre-image" id="fenetre-image" alt="" hidden>
+  <p class="fenetre-aide" id="fenetre-aide" hidden>La copie automatique ne marche pas ici. Le texte est sélectionné : appuie dessus et choisis Copier.</p>
+  <div class="fenetre-actions" id="fenetre-actions"></div>
+</dialog>
+
+<script>
+// DEBUT RESSOURCES : liste réécrite par pages/fabriquer.py à partir de page.json.
+// type : pdf, html, texte (Voir + Copier), image (Voir dans la fenêtre) ou github (lien). Une autre sorte de fichier
+// demande d'ajouter sa pastille dans PASTILLES et son extension dans fabriquer.py.
+const RESSOURCES = [
+  { type: "pdf", nom: "Guide de 5 prompts", description: "Les cinq prompts du Reel, sur une page à garder.",
+    fichier: "fichiers/guide-5-prompts.pdf", format: "PDF", voir: true },
+  { type: "html", nom: "Compteur de mots", description: "Une petite page qui compte les mots d'un texte. Tu peux copier son code et le modifier.",
+    fichier: "fichiers/compteur-de-mots.html", format: "HTML", voir: true, copier: true },
+  { type: "texte", nom: "Prompt du portrait", description: "Le prompt montré à la fin du Reel, à coller dans ton IA.",
+    fichier: "fichiers/prompt-portrait.txt", format: "Texte", voir: true, copier: true },
+  { type: "github", nom: "Le code complet", description: "Tout le projet, pour celles et ceux qui veulent aller plus loin. Lien d'essai.",
+    url: "https://github.com/github/gitignore" },
+];
+// FIN RESSOURCES
+
+// Icônes. Le logo GitHub vient des Octicons (licence MIT), le reste est dessiné ici.
+const ICONES = {
+  page: libelle => `<svg viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M8 3h17l9 9v25H8z" fill="#fff" stroke="#141414" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M25 3v9h9" fill="none" stroke="#141414" stroke-width="2.5"/>
+      <rect x="1.5" y="18.5" width="33" height="15" fill="#141414"/>
+      <text x="18" y="30.2" text-anchor="middle" font-family="IBM Plex Mono, ui-monospace, monospace" font-weight="700" font-size="11" fill="#fff">${libelle}</text>
+    </svg>`,
+  github: `<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#fff" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>`,
+  fermer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M5 5l14 14M19 5 5 19"/></svg>`,
+  voir: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  copier: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="8" y="8" width="13" height="13"/><path d="M16 4H3v13"/></svg>`,
+  telecharger: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3v12M6.5 9.5 12 15l5.5-5.5M4 20h16"/></svg>`,
+  ouvrir: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>`,
+};
+const PASTILLES = {
+  pdf: () => ICONES.page("PDF"),
+  html: () => ICONES.page("&lt;/&gt;"),
+  texte: () => ICONES.page("TXT"),
+  image: () => ICONES.page("IMG"),
+  github: () => ICONES.github,
+};
+
+const tableau = document.getElementById("tableau");
+const textes = {};   // contenu des fichiers à copier, chargé d'avance (le geste reste valable sur iPhone)
+
+function poids(octets) {
+  if (!octets) return "";
+  if (octets < 1024) return "1 Ko";
+  if (octets < 1024 * 1024) return Math.round(octets / 1024) + " Ko";
+  return (octets / 1024 / 1024).toFixed(1).replace(".", ",") + " Mo";
+}
+
+function el(tag, attrs = {}, enfants = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "texte") e.textContent = v;
+    else if (k === "html") e.innerHTML = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of enfants) e.append(c);
+  return e;
+}
+
+function bouton(tag, classe, icone, libelle, attrs = {}) {
+  const b = el(tag, { class: "btn " + classe, ...attrs });
+  b.innerHTML = ICONES[icone] + `<span>${libelle}</span>`;
+  return b;
+}
+
+// Copie : d'abord l'API du navigateur, puis l'ancienne méthode,
+// et si les deux échouent (navigateur d'Instagram), le texte s'affiche sélectionné.
+async function copier(texte, b, siEchec) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(texte); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    const zone = el("textarea", { readonly: "" });
+    zone.value = texte; zone.style.position = "fixed"; zone.style.opacity = "0";
+    document.body.append(zone); zone.select(); zone.setSelectionRange(0, texte.length);
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    zone.remove();
+  }
+  if (ok) {
+    const span = b.querySelector("span") || b;
+    const avant = span.textContent;
+    span.textContent = "Copié"; b.classList.add("ok");
+    setTimeout(() => { span.textContent = avant; b.classList.remove("ok"); }, 2000);
+  } else {
+    siEchec();
+  }
+}
+
+function montrerSecours(texte, rangee) {
+  let s = rangee.querySelector(".secours");
+  if (!s) {
+    s = el("div", { class: "secours" }, [
+      el("p", { texte: "La copie automatique ne marche pas ici. Le texte est sélectionné : appuie dessus et choisis Copier." }),
+      el("textarea", { readonly: "" }),
+    ]);
+    rangee.append(s);
+  }
+  const zone = s.querySelector("textarea");
+  zone.value = texte; zone.focus({ preventScroll: true }); zone.select(); zone.setSelectionRange(0, texte.length);
+  zone.scrollTop = 0;
+}
+
+// Télécharger : avec « ?telecharger », un serveur réglé comme pages/nginx.conf.example renvoie
+// le fichier en pièce jointe, pour que le téléphone l'enregistre au lieu de l'afficher.
+// Sur un autre hébergement, il reste l'attribut download, que tous les navigateurs ne suivent pas.
+function lienTelechargement(r) { return r.fichier + "?telecharger"; }
+
+function selectionner(noeud) {
+  const plage = document.createRange(); plage.selectNodeContents(noeud);
+  getSelection().removeAllRanges(); getSelection().addRange(plage);
+}
+
+const fenetre = document.getElementById("fenetre");
+const fenetreTexte = document.getElementById("fenetre-texte");
+const fenetreAide = document.getElementById("fenetre-aide");
+const fenetreImage = document.getElementById("fenetre-image");
+const fenetreActions = document.getElementById("fenetre-actions");
+document.getElementById("fenetre-fermer").innerHTML = ICONES.fermer;
+document.getElementById("fenetre-fermer").addEventListener("click", () => fenetre.close());
+// Toucher le fond violet ferme aussi la fenêtre.
+fenetre.addEventListener("click", e => { if (e.target === fenetre) fenetre.close(); });
+
+async function ouvrirFenetre(r) {
+  document.getElementById("fenetre-titre").textContent = r.nom;
+  fenetreAide.hidden = true;
+  fenetreActions.replaceChildren();
+  // Une image s'affiche à la place du texte, avec seulement Télécharger.
+  const image = r.type === "image";
+  fenetreTexte.hidden = image;
+  fenetreImage.hidden = !image;
+  if (image) {
+    fenetreImage.src = r.fichier;
+    fenetreImage.alt = r.nom;
+    fenetreActions.append(bouton("a", "clair", "telecharger", "Télécharger", { href: lienTelechargement(r), download: "" }));
+    fenetre.showModal();
+    return;
+  }
+  fenetreTexte.textContent = textes[r.fichier] ?? "";
+  const b = bouton("button", "", "copier", "Copier le texte", { type: "button" });
+  b.addEventListener("click", () => copier(fenetreTexte.textContent, b, () => { fenetreAide.hidden = false; selectionner(fenetreTexte); }));
+  fenetreActions.append(b, bouton("a", "clair", "telecharger", "Télécharger", { href: lienTelechargement(r), download: "" }));
+  fenetre.showModal();
+  fenetreTexte.scrollTop = 0;
+  if (textes[r.fichier] === undefined) fenetreTexte.textContent = textes[r.fichier] = await fetch(r.fichier).then(x => x.text());
+}
+
+for (const r of RESSOURCES) {
+  const actions = el("div", { class: "actions" });
+  const libelleFormat = r.type === "github" ? "GitHub" : r.format;
+  const etiquette = el("span", { class: "etiquette " + r.type, texte: libelleFormat });
+  const colPoids = el("span", { class: "col-poids" });
+  const metaMobile = el("p", { class: "meta-mobile" }, [el("span", { class: "etiquette " + r.type, texte: libelleFormat }), el("span", { class: "poids-mobile" })]);
+
+  if (r.type === "github") {
+    const domaine = new URL(r.url).hostname.replace(/^www\./, "");
+    colPoids.textContent = domaine;
+    metaMobile.querySelector(".poids-mobile").textContent = domaine;
+    actions.append(bouton("a", "", "ouvrir", "Ouvrir", { href: r.url, target: "_blank", rel: "noopener" }));
+    const b = bouton("button", "clair", "copier", "Copier le lien", { type: "button" });
+    b.addEventListener("click", () => copier(r.url, b, () => montrerSecours(r.url, b.closest(".rangee"))));
+    actions.append(b);
+  } else {
+    if (r.voir && (r.type === "texte" || r.type === "image")) {
+      const b = bouton("button", "", "voir", "Voir", { type: "button" });
+      b.addEventListener("click", () => ouvrirFenetre(r));
+      actions.append(b);
+    } else if (r.voir) {
+      actions.append(bouton("a", "", "voir", "Voir", { href: r.fichier, target: "_blank", rel: "noopener" }));
+    }
+    if (r.copier) {
+      const b = bouton("button", "", "copier", "Copier", { type: "button", disabled: "" });
+      b.addEventListener("click", () => copier(textes[r.fichier] || "", b, () => montrerSecours(textes[r.fichier] || "", b.closest(".rangee"))));
+      actions.append(b);
+      fetch(r.fichier).then(x => x.text()).then(t => { textes[r.fichier] = t; b.removeAttribute("disabled"); });
+    }
+    actions.append(bouton("a", "clair", "telecharger", "Télécharger", { href: lienTelechargement(r), download: "" }));
+    fetch(r.fichier, { method: "HEAD" }).then(x => {
+      const p = poids(+x.headers.get("content-length"));
+      colPoids.textContent = p; metaMobile.querySelector(".poids-mobile").textContent = p;
+    });
+  }
+
+  const rangee = el("div", { class: "rangee", role: "listitem" }, [
+    el("div", { class: "pastille " + r.type, html: PASTILLES[r.type]() }),
+    el("div", {}, [el("h3", { texte: r.nom }), el("p", { class: "desc", texte: r.description }), metaMobile]),
+    el("span", { class: "col-format" }, [etiquette]),
+    colPoids,
+    actions,
+  ]);
+  tableau.append(rangee);
+}
+
+// Sur une page d'article, il n'y a ni tableau ni tout.zip.
+if (tableau) {
+  const n = RESSOURCES.length;
+  document.getElementById("compte-fichiers").textContent = n + (n > 1 ? " ressources" : " ressource");
+  fetch("tout.zip", { method: "HEAD" }).then(x => {
+    document.getElementById("poids-zip").textContent = ".zip · " + poids(+x.headers.get("content-length"));
+  });
+}
+
+// La frise de pixels : une couleur en haut, une autre en bas, en tramage ordonné.
+// Les couleurs sont celles du style, en haut du fichier.
+const couleur = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+function tramer(canvas, cellule, haut, bas, sens) {
+  const largeur = canvas.clientWidth, hauteur = canvas.clientHeight;
+  const cols = Math.ceil(largeur / cellule), rangs = Math.ceil(hauteur / cellule);
+  canvas.width = cols; canvas.height = rangs;
+  const ctx = canvas.getContext("2d");
+  for (let y = 0; y < rangs; y++) {
+    let t = rangs > 1 ? y / (rangs - 1) : 0;
+    if (sens === "haut") t = 1 - t;
+    t = Math.min(1, Math.max(0, (t - .12) / .76));
+    for (let x = 0; x < cols; x++) {
+      ctx.fillStyle = (BAYER[y % 4][x % 4] + .5) / 16 < t ? bas : haut;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+function dessiner() {
+  const cellule = innerWidth < 760 ? 12 : 16;
+  tramer(document.getElementById("pixels-haut"), cellule, couleur("--magenta"), couleur("--violet"));
+  tramer(document.getElementById("pixels-bas"), cellule, couleur("--fond"), couleur("--violet"));
+}
+dessiner();
+let attente;
+addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(dessiner, 120); });
+
+// M'envoyer le lien : menu de partage du téléphone, sinon l'appli Mail.
+const URL_PAGE = "https://exemple.fr/exemple/";
+const fenetreOrdi = document.getElementById("fenetre-ordi");
+document.getElementById("ordi-fermer").innerHTML = ICONES.fermer;
+document.getElementById("ordi-fermer").addEventListener("click", () => fenetreOrdi.close());
+fenetreOrdi.addEventListener("click", e => { if (e.target === fenetreOrdi) fenetreOrdi.close(); });
+document.getElementById("ouvrir-ordi").addEventListener("click", () => fenetreOrdi.showModal());
+// Navigateur d'Instagram ou de Facebook (ou ?instagram pour tester) : on explique comment en sortir.
+if (/Instagram|FBAN|FBAV/.test(navigator.userAgent) || new URLSearchParams(location.search).has("instagram")) {
+  document.getElementById("aide-instagram").hidden = false;
+}
+document.getElementById("partager").addEventListener("click", async () => {
+  const titre = "Les ressources du Reel de Mon site";  // TITRE PARTAGE
+  if (navigator.share) {
+    try { await navigator.share({ title: titre, url: URL_PAGE }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  location.href = "mailto:?subject=" + encodeURIComponent(titre) + "&body=" + encodeURIComponent(URL_PAGE);
+});
+const bAdresse = document.getElementById("copier-adresse");
+bAdresse.addEventListener("click", () => copier(URL_PAGE, bAdresse, () => selectionner(document.getElementById("adresse"))));
+
+</script>
+</body>
+</html>

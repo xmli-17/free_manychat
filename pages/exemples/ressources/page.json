@@ -1,0 +1,30 @@
+{
+  "adresse": "exemple",
+  "titre": "5 prompts pour [parler à une IA]",
+  "chapo": "Tout ce que je montre dans le Reel est ici. C'est gratuit, et tu peux tout garder.",
+  "instagram": "https://www.instagram.com/reel/CODE/",
+  "youtube": "https://www.youtube.com/shorts/CODE",
+  "miniature": "miniature.jpg",
+  "ressources": [
+    {
+      "fichier": "guide-5-prompts.pdf",
+      "nom": "Guide de 5 prompts",
+      "description": "Les cinq prompts du Reel, sur une page à garder."
+    },
+    {
+      "fichier": "compteur-de-mots.html",
+      "nom": "Compteur de mots",
+      "description": "Une petite page qui compte les mots d'un texte. Tu peux copier son code et le modifier."
+    },
+    {
+      "fichier": "prompt-portrait.txt",
+      "nom": "Prompt du portrait",
+      "description": "Le prompt montré à la fin du Reel, à coller dans ton IA."
+    },
+    {
+      "lien": "https://github.com/github/gitignore",
+      "nom": "Le code complet",
+      "description": "Tout le projet, pour celles et ceux qui veulent aller plus loin. Lien d'essai."
+    }
+  ]
+}

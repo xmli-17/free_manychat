@@ -1,0 +1,55 @@
+# Les pages derrière nginx. Ce fichier règle deux choses que le gabarit attend du serveur :
+# le bouton Télécharger et l'isolement des fichiers ouverts avec Voir.
+# Sur un hébergement sans réglage (GitHub Pages par exemple), les pages s'affichent quand même.
+# Le bouton Télécharger s'en remet alors au navigateur, qui peut ouvrir le fichier au lieu de l'enregistrer.
+
+# « ?telecharger » à la fin d'un lien : le fichier est envoyé en pièce jointe.
+# Un en-tête vide n'est pas envoyé, donc rien ne change sans ce mot.
+map $args $piece_jointe {
+    telecharger attachment;
+    default "";
+}
+
+# Isolement des fichiers ouverts avec Voir : une page HTML y tourne sans accès au site
+# (pas de cookies ni de stockage), ses scripts marchent quand même. Les PDF en sont exemptés.
+map $uri $isolement {
+    ~*\.pdf$ "";
+    default "sandbox allow-scripts";
+}
+
+server {
+    listen 443 ssl;
+    server_name exemple.fr;
+    # ssl_certificate / ssl_certificate_key : vos certificats (Let's Encrypt par exemple)
+
+    # Le dossier donné à fabriquer.py après --site.
+    root /var/www/pages;
+    server_tokens off;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+
+    # Fichiers d'une page de ressources : /<adresse>/fichiers/<nom>.
+    # Un add_header ici efface ceux du serveur : les trois du haut sont répétés.
+    location ~ ^/[^/]+/fichiers/ {
+        types {
+            application/pdf pdf;
+            text/html html;
+            text/plain txt md;
+            image/png png;
+            image/jpeg jpg jpeg;
+            image/webp webp;
+        }
+        default_type application/octet-stream;
+        charset utf-8;
+        charset_types text/plain;  # text/html y est déjà
+        add_header Content-Disposition $piece_jointe always;
+        add_header Content-Security-Policy $isolement always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy no-referrer always;
+        add_header X-Frame-Options DENY always;
+        try_files $uri =404;
+    }
+
+    location / { try_files $uri $uri/ =404; }
+}

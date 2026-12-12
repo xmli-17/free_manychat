@@ -25,6 +25,7 @@ sudo -u suivi env DONNEES=/var/lib/suivi python3 -B serveur.py maj 12 "message=V
 ```
 
 - Un mot-clé est un seul mot, et deux fiches ne peuvent pas avoir le même.
+- `page` est l'adresse de la page de la vidéo. Pour la fabriquer et la mettre en ligne, voir [pages.md](pages.md).
 - `{lien}` est remplacé par l'adresse donnée dans `page`. Sans message, le moteur prend `message_defaut` du réglage.
 - Le mot marche dès le commentaire suivant, sans redémarrer, sous toutes les publications du compte.
 
@@ -53,10 +54,11 @@ Connecte-toi à mon serveur, où tourne free_manychat. Dans la page de suivi, do
 
 ## Avant de publier une vidéo
 
-1. Créez sa fiche dans la page, si elle n'existe pas encore.
-2. Donnez-lui son mot-clé, puis vérifiez-le dans l'onglet Mots-clés.
-3. Depuis un autre compte, écrivez le mot sous une de vos publications et regardez si le message arrive.
-4. Publiez la vidéo, en disant le mot dans la vidéo ou dans sa légende.
+1. Créez sa fiche dans la page de suivi, si elle n'existe pas encore.
+2. Fabriquez la page que le lien ouvrira et mettez-la en ligne ([pages.md](pages.md)).
+3. Donnez à la fiche son mot-clé et l'adresse de cette page, puis vérifiez-les dans l'onglet Mots-clés.
+4. Depuis un autre compte, écrivez le mot sous une de vos publications. Regardez si le message arrive et si le lien ouvre la bonne page.
+5. Publiez la vidéo, en disant le mot dans la vidéo ou dans sa légende.
 
 ## Sans la page de suivi
 

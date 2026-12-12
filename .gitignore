@@ -22,6 +22,11 @@ webhooks-resume.txt
 shorts.json
 vignettes/
 
+# Pages : vos réglages et les aperçus fabriqués
+pages/site.json
+pages/apercu/
+pages/videos/
+
 # Divers
 __pycache__/
 *.pyc
